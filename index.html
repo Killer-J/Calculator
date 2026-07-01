@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#f1f5f9}
+.calc{width:340px;background:#1e293b;border-radius:20px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.display{background:#0f172a;border-radius:12px;padding:16px;margin-bottom:16px;text-align:right;min-height:100px;display:flex;flex-direction:column;justify-content:flex-end}
+.display .expr{color:#94a3b8;font-size:16px;min-height:24px;word-break:break-all}
+.display .result{color:#fff;font-size:42px;font-weight:300;margin-top:4px;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.btn{height:60px;border:none;border-radius:12px;font-size:22px;font-weight:500;cursor:pointer;transition:.1s}
+.btn:active{transform:scale(.95)}
+.btn-num{background:#334155;color:#fff}
+.btn-num:hover{background:#475569}
+.btn-op{background:#f59e0b;color:#fff;font-size:26px}
+.btn-op:hover{background:#d97706}
+.btn-fn{background:#64748b;color:#fff}
+.btn-fn:hover{background:#475569}
+.btn-eq{background:#3b82f6;color:#fff;font-size:26px}
+.btn-eq:hover{background:#2563eb}
+.span2{grid-column:span 2}
+</style>
+</head>
+<body>
+<div class="calc">
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="grid">
+    <button class="btn btn-fn" onclick="clearAll()">AC</button>
+    <button class="btn btn-fn" onclick="backspace()">⌫</button>
+    <button class="btn btn-fn" onclick="input('%')">%</button>
+    <button class="btn btn-op" data-op="÷">÷</button>
+    <button class="btn btn-num" onclick="input('7')">7</button>
+    <button class="btn btn-num" onclick="input('8')">8</button>
+    <button class="btn btn-num" onclick="input('9')">9</button>
+    <button class="btn btn-op" data-op="×">×</button>
+    <button class="btn btn-num" onclick="input('4')">4</button>
+    <button class="btn btn-num" onclick="input('5')">5</button>
+    <button class="btn btn-num" onclick="input('6')">6</button>
+    <button class="btn btn-op" data-op="−">−</button>
+    <button class="btn btn-num" onclick="input('1')">1</button>
+    <button class="btn btn-num" onclick="input('2')">2</button>
+    <button class="btn btn-num" onclick="input('3')">3</button>
+    <button class="btn btn-op" data-op="+">+</button>
+    <button class="btn btn-num span2" onclick="input('0')">0</button>
+    <button class="btn btn-num" onclick="input('.')">.</button>
+    <button class="btn btn-eq" onclick="calculate()">=</button>
+  </div>
+</div>
+<script>
+let current='0',op=null,prev=null,reset=false;
+function input(v){
+  if(reset){current='0';reset=false}
+  if(v=='.'){if(!current.includes('.'))current+='.';return update()}
+  current=current==='0'?v:current+v;update()
+}
+function update(){document.getElementById('result').textContent=current}
+function clearAll(){current='0';op=null;prev=null;reset=false;document.getElementById('expr').textContent='';update()}
+function backspace(){if(!reset)current=current.length>1?current.slice(0,-1):'0';update()}
+function setOp(v){
+  if(op&&!reset)calc(true)
+  prev=current;op=v;reset=true
+  document.getElementById('expr').textContent=prev+' '+op
+}
+function calc(skip){
+  if(!op||prev===null)return
+  const a=parseFloat(prev),b=parseFloat(current)
+  const m={'+':a+b,'−':a-b,'×':a*b,'÷':b===0?'E':a/b}
+  current=String(m[op])
+  if(current==='E'){document.getElementById('result').textContent='Error';op=null;prev=null;return}
+  document.getElementById('expr').textContent=prev+' '+op+' '+current+' ='
+  op=null;prev=null
+  if(!skip)reset=true;update()
+}
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>setOp(b.dataset.op))
+document.addEventListener('keydown',e=>{
+  if('0123456789.'.includes(e.key))input(e.key)
+  if(e.key==='+'||e.key==='-'){e.preventDefault();setOp(e.key==='-'?'−':'+')}
+  if(e.key==='*')setOp('×');if(e.key==='/')setOp('÷')
+  if(e.key==='Enter'||e.key==='='){e.preventDefault();calc()}
+  if(e.key==='Backspace')backspace();if(e.key==='Escape')clearAll()
+})
+</script>
+</body>
+</html>
