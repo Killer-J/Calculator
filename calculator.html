@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>计算器</title>
+    <style>
+        /* ===== 全局重置 & 字体 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f0f2f5;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 16px;
+        }
+
+        /* ===== 计算器外壳 ===== */
+        .calculator {
+            width: 100%;
+            max-width: 380px;
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 24px 20px 28px;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.12),
+                0 6px 20px rgba(0, 0, 0, 0.05);
+            transition: box-shadow 0.2s;
+        }
+
+        /* ===== 显示区域 ===== */
+        .display {
+            background: #f8f9fc;
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            overflow: hidden;
+            transition: background 0.2s;
+        }
+
+        .display .expression {
+            font-size: 18px;
+            color: #8e8e93;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+            min-height: 28px;
+            word-break: break-all;
+            text-align: right;
+            width: 100%;
+            line-height: 1.4;
+            transition: color 0.2s;
+        }
+
+        .display .result {
+            font-size: 48px;
+            font-weight: 600;
+            color: #1c1c1e;
+            line-height: 1.2;
+            margin-top: 4px;
+            word-break: break-all;
+            text-align: right;
+            width: 100%;
+            transition: color 0.2s, font-size 0.15s;
+        }
+
+        .display .result.shrink {
+            font-size: 36px;
+        }
+
+        .display .result.error {
+            color: #ff3b30;
+            font-size: 28px;
+        }
+
+        /* ===== 按钮网格 ===== */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* ===== 通用按钮样式 ===== */
+        .btn {
+            aspect-ratio: 1 / 1;
+            border: none;
+            border-radius: 18px;
+            font-size: 26px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: inherit;
+            background: #f1f3f8;
+            color: #1c1c1e;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:active {
+            transform: scale(0.94);
+        }
+
+        /* ===== 数字按钮 ===== */
+        .btn-number {
+            background: #f1f3f8;
+            color: #1c1c1e;
+        }
+
+        .btn-number:hover {
+            background: #e6e9ef;
+        }
+
+        /* ===== 运算符按钮 ===== */
+        .btn-operator {
+            background: #eef1f8;
+            color: #007aff;
+            font-weight: 600;
+        }
+
+        .btn-operator:hover {
+            background: #e0e6f2;
+        }
+
+        .btn-operator.active-op {
+            background: #007aff;
+            color: #ffffff;
+        }
+
+        /* ===== 功能按钮 (C, ±, %) ===== */
+        .btn-function {
+            background: #e8ebf2;
+            color: #1c1c1e;
+        }
+
+        .btn-function:hover {
+            background: #dce0e8;
+        }
+
+        /* ===== 等号按钮 ===== */
+        .btn-equal {
+            background: #007aff;
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.30);
+        }
+
+        .btn-equal:hover {
+            background: #0066d9;
+            box-shadow: 0 6px 16px rgba(0, 122, 255, 0.35);
+        }
+
+        .btn-equal:active {
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+        }
+
+        /* ===== 零按钮 (占两列) ===== */
+        .btn-zero {
+            grid-column: span 2;
+            aspect-ratio: auto;
+            justify-content: flex-start;
+            padding-left: 28px;
+        }
+
+        /* ===== 响应式微调 ===== */
+        @media (max-width: 420px) {
+            .calculator {
+                padding: 16px 14px 20px;
+                border-radius: 24px;
+            }
+
+            .display {
+                padding: 16px 18px;
+                min-height: 80px;
+                border-radius: 16px;
+            }
+
+            .display .result {
+                font-size: 40px;
+            }
+
+            .display .result.shrink {
+                font-size: 30px;
+            }
+
+            .btn {
+                font-size: 22px;
+                border-radius: 14px;
+            }
+
+            .btn-zero {
+                padding-left: 20px;
+            }
+
+            .buttons {
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .btn {
+                font-size: 18px;
+                border-radius: 12px;
+            }
+
+            .display .result {
+                font-size: 32px;
+            }
+
+            .display .result.shrink {
+                font-size: 26px;
+            }
+
+            .buttons {
+                gap: 8px;
+            }
+
+            .btn-zero {
+                padding-left: 14px;
+            }
+        }
+
+        /* ===== 暗色模式支持 ===== */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1c1c1e;
+            }
+
+            .calculator {
+                background: #2c2c2e;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            }
+
+            .display {
+                background: #1c1c1e;
+            }
+
+            .display .expression {
+                color: #8e8e93;
+            }
+
+            .display .result {
+                color: #ffffff;
+            }
+
+            .display .result.error {
+                color: #ff453a;
+            }
+
+            .btn-number {
+                background: #3a3a3c;
+                color: #ffffff;
+            }
+
+            .btn-number:hover {
+                background: #4a4a4c;
+            }
+
+            .btn-operator {
+                background: #3a3a3c;
+                color: #0a84ff;
+            }
+
+            .btn-operator:hover {
+                background: #4a4a4c;
+            }
+
+            .btn-operator.active-op {
+                background: #0a84ff;
+                color: #ffffff;
+            }
+
+            .btn-function {
+                background: #3a3a3c;
+                color: #ffffff;
+            }
+
+            .btn-function:hover {
+                background: #4a4a4c;
+            }
+
+            .btn-equal {
+                background: #0a84ff;
+                color: #ffffff;
+                box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35);
+            }
+
+            .btn-equal:hover {
+                background: #409cff;
+                box-shadow: 0 6px 16px rgba(10, 132, 255, 0.40);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator" role="application" aria-label="计算器">
+
+        <!-- 显示区域 -->
+        <div class="display" aria-live="polite" aria-atomic="true">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+
+        <!-- 按钮区域 -->
+        <div class="buttons">
+
+            <!-- 第一行: C, ±, %, ÷ -->
+            <button class="btn btn-function" data-action="clear">C</button>
+            <button class="btn btn-function" data-action="negate">±</button>
+            <button class="btn btn-function" data-action="percent">%</button>
+            <button class="btn btn-operator" data-action="operator" data-value="÷">÷</button>
+
+            <!-- 第二行: 7, 8, 9, × -->
+            <button class="btn btn-number" data-action="digit" data-value="7">7</button>
+            <button class="btn btn-number" data-action="digit" data-value="8">8</button>
+            <button class="btn btn-number" data-action="digit" data-value="9">9</button>
+            <button class="btn btn-operator" data-action="operator" data-value="×">×</button>
+
+            <!-- 第三行: 4, 5, 6, − -->
+            <button class="btn btn-number" data-action="digit" data-value="4">4</button>
+            <button class="btn btn-number" data-action="digit" data-value="5">5</button>
+            <button class="btn btn-number" data-action="digit" data-value="6">6</button>
+            <button class="btn btn-operator" data-action="operator" data-value="−">−</button>
+
+            <!-- 第四行: 1, 2, 3, + -->
+            <button class="btn btn-number" data-action="digit" data-value="1">1</button>
+            <button class="btn btn-number" data-action="digit" data-value="2">2</button>
+            <button class="btn btn-number" data-action="digit" data-value="3">3</button>
+            <button class="btn btn-operator" data-action="operator" data-value="+">+</button>
+
+            <!-- 第五行: 0 (占两列), ., = -->
+            <button class="btn btn-number btn-zero" data-action="digit" data-value="0">0</button>
+            <button class="btn btn-number" data-action="decimal">.</button>
+            <button class="btn btn-equal" data-action="calculate">=</button>
+
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ===== DOM 引用 =====
+            const resultEl = document.getElementById('result');
+            const expressionEl = document.getElementById('expression');
+
+            // ===== 状态 =====
+            const state = {
+                currentValue: '0', // 当前显示的数字 (字符串)
+                previousValue: '', // 前一个操作数 (字符串)
+                operator: null, // 当前运算符: '+', '−', '×', '÷'
+                shouldResetDisplay: false, // 是否在下一次输入数字时重置显示
+                justEvaluated: false, // 刚刚按了等号
+                expressionText: '', // 表达式显示文本
+            };
+
+            // ===== 辅助函数 =====
+
+            // 格式化数字显示 (避免过长)
+            function formatDisplay(value) {
+                if (value === 'Error' || value === 'Infinity' || value === '-Infinity' || isNaN(parseFloat(value)) &&
+                    value !== '-') {
+                    return '错误';
+                }
+
+                // 如果是数字字符串
+                let num = parseFloat(value);
+                if (isNaN(num) && value !== '-') return '0';
+
+                // 如果数字太大或太小，使用科学计数法
+                const str = String(num);
+                if (str.length > 14) {
+                    // 尝试用 toExponential 或 toFixed 缩短
+                    if (Math.abs(num) > 1e15 || (Math.abs(num) < 1e-10 && num !== 0)) {
+                        return num.toExponential(6);
+                    }
+                    // 否则限制小数位数
+                    if (str.includes('.')) {
+                        const parts = str.split('.');
+                        if (parts[0].length > 12) {
+                            return num.toExponential(6);
+                        }
+                        return num.toFixed(12 - parts[0].length);
+                    }
+                    return str.slice(0, 14);
+                }
+                return str;
+            }
+
+            // 更新显示
+            function updateDisplay() {
+                let displayValue = state.currentValue;
+
+                // 处理特殊值
+                if (displayValue === 'Error' || displayValue === 'Infinity' || displayValue === '-Infinity') {
+                    resultEl.textContent = '错误';
+                    resultEl.className = 'result error';
+                    return;
+                }
+
+                const formatted = formatDisplay(displayValue);
+                resultEl.textContent = formatted;
+                resultEl.className = 'result';
+
+                // 如果数字太长，缩小字体
+                if (formatted.length > 12) {
+                    resultEl.classList.add('shrink');
+                } else {
+                    resultEl.classList.remove('shrink');
+                }
+
+                // 更新表达式
+                expressionEl.textContent = state.expressionText;
+            }
+
+            // 重置计算器 (C)
+            function clearAll() {
+                state.currentValue = '0';
+                state.previousValue = '';
+                state.operator = null;
+                state.shouldResetDisplay = false;
+                state.justEvaluated = false;
+                state.expressionText = '';
+                // 清除所有按钮的高亮
+                document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                updateDisplay();
+            }
+
+            // 清除当前输入 (退格) — 我们使用 C 作为全部清除，暂不实现退格
+
+            // ===== 数字输入 =====
+            function inputDigit(digit) {
+                if (state.justEvaluated) {
+                    // 刚按了等号，重新开始
+                    state.currentValue = '0';
+                    state.previousValue = '';
+                    state.operator = null;
+                    state.expressionText = '';
+                    state.justEvaluated = false;
+                    document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                }
+
+                if (state.shouldResetDisplay) {
+                    state.currentValue = '0';
+                    state.shouldResetDisplay = false;
+                }
+
+                // 限制最大长度
+                if (state.currentValue.replace('-', '').replace('.', '').length >= 15) return;
+
+                if (state.currentValue === '0' && digit !== '.') {
+                    state.currentValue = digit;
+                } else {
+                    state.currentValue += digit;
+                }
+
+                updateDisplay();
+            }
+
+            // ===== 小数点 =====
+            function inputDecimal() {
+                if (state.justEvaluated) {
+                    state.currentValue = '0';
+                    state.previousValue = '';
+                    state.operator = null;
+                    state.expressionText = '';
+                    state.justEvaluated = false;
+                    document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                }
+
+                if (state.shouldResetDisplay) {
+                    state.currentValue = '0';
+                    state.shouldResetDisplay = false;
+                }
+
+                if (!state.currentValue.includes('.')) {
+                    state.currentValue += '.';
+                }
+                updateDisplay();
+            }
+
+            // ===== 正负号切换 =====
+            function negate() {
+                if (state.currentValue === '0') return;
+                if (state.currentValue === 'Error') return;
+
+                if (state.currentValue.startsWith('-')) {
+                    state.currentValue = state.currentValue.slice(1);
+                } else {
+                    state.currentValue = '-' + state.currentValue;
+                }
+                updateDisplay();
+            }
+
+            // ===== 百分比 =====
+            function percent() {
+                if (state.currentValue === 'Error') return;
+                const num = parseFloat(state.currentValue);
+                if (isNaN(num)) return;
+                const result = num / 100;
+                state.currentValue = String(result);
+                // 如果当前有表达式，保留表达式但更新值
+                updateDisplay();
+            }
+
+            // ===== 运算符 =====
+            function handleOperator(op) {
+                const current = parseFloat(state.currentValue);
+                if (isNaN(current) && state.currentValue !== '-') {
+                    // 如果当前值无效，仅更新运算符
+                    state.operator = op;
+                    state.shouldResetDisplay = true;
+                    // 更新表达式显示
+                    if (state.previousValue) {
+                        state.expressionText = state.previousValue + ' ' + op + ' ';
+                    } else {
+                        state.expressionText = state.currentValue + ' ' + op + ' ';
+                    }
+                    updateDisplay();
+                    // 高亮
+                    document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                    document.querySelector(`.btn-operator[data-value="${op}"]`)?.classList.add('active-op');
+                    return;
+                }
+
+                if (state.operator && !state.shouldResetDisplay) {
+                    // 连续运算
+                    const result = compute(state.previousValue, state.currentValue, state.operator);
+                    if (result === 'Error') {
+                        state.currentValue = 'Error';
+                        state.previousValue = '';
+                        state.operator = null;
+                        state.expressionText = '';
+                        document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                        updateDisplay();
+                        return;
+                    }
+                    state.currentValue = String(result);
+                    state.previousValue = String(result);
+                } else {
+                    state.previousValue = state.currentValue;
+                }
+
+                state.operator = op;
+                state.shouldResetDisplay = true;
+                state.justEvaluated = false;
+
+                // 更新表达式
+                state.expressionText = state.previousValue + ' ' + op + ' ';
+
+                // 高亮
+                document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                document.querySelector(`.btn-operator[data-value="${op}"]`)?.classList.add('active-op');
+
+                updateDisplay();
+            }
+
+            // ===== 计算 =====
+            function compute(a, b, op) {
+                const numA = parseFloat(a);
+                const numB = parseFloat(b);
+                if (isNaN(numA) || isNaN(numB)) return 'Error';
+
+                let result;
+                switch (op) {
+                    case '+':
+                        result = numA + numB;
+                        break;
+                    case '−':
+                        result = numA - numB;
+                        break;
+                    case '×':
+                        result = numA * numB;
+                        break;
+                    case '÷':
+                        if (numB === 0) return 'Error';
+                        result = numA / numB;
+                        break;
+                    default:
+                        return 'Error';
+                }
+
+                // 浮点数精度处理
+                if (typeof result === 'number' && !Number.isInteger(result)) {
+                    result = parseFloat(result.toPrecision(12));
+                }
+
+                if (!isFinite(result)) return 'Error';
+                return result;
+            }
+
+            // ===== 等号 =====
+            function calculate() {
+                if (state.justEvaluated) {
+                    // 再次按等号，重复上次运算
+                    if (state.previousValue && state.operator) {
+                        const result = compute(state.previousValue, state.currentValue, state.operator);
+                        if (result === 'Error') {
+                            state.currentValue = 'Error';
+                            state.expressionText = '';
+                            document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                            updateDisplay();
+                            return;
+                        }
+                        state.currentValue = String(result);
+                        state.expressionText = state.previousValue + ' ' + state.operator + ' ' + state.currentValue + ' =';
+                        updateDisplay();
+                    }
+                    return;
+                }
+
+                if (!state.operator) {
+                    // 没有运算符，直接显示当前值
+                    state.expressionText = state.currentValue + ' =';
+                    state.justEvaluated = true;
+                    updateDisplay();
+                    return;
+                }
+
+                const current = parseFloat(state.currentValue);
+                if (isNaN(current) && state.currentValue !== '-') {
+                    // 无效数字
+                    state.currentValue = 'Error';
+                    state.expressionText = '';
+                    document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                    updateDisplay();
+                    return;
+                }
+
+                const result = compute(state.previousValue, state.currentValue, state.operator);
+                if (result === 'Error') {
+                    state.currentValue = 'Error';
+                    state.expressionText = '';
+                    document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                    updateDisplay();
+                    return;
+                }
+
+                // 保存表达式用于显示
+                const expr = state.previousValue + ' ' + state.operator + ' ' + state.currentValue + ' =';
+                state.currentValue = String(result);
+                state.previousValue = String(result);
+                state.operator = null;
+                state.shouldResetDisplay = true;
+                state.justEvaluated = true;
+                state.expressionText = expr;
+
+                document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                updateDisplay();
+            }
+
+            // ===== 键盘事件 =====
+            function handleKeyboard(e) {
+                const key = e.key;
+
+                // 数字
+                if (key >= '0' && key <= '9') {
+                    e.preventDefault();
+                    inputDigit(key);
+                    return;
+                }
+
+                // 小数点
+                if (key === '.') {
+                    e.preventDefault();
+                    inputDecimal();
+                    return;
+                }
+
+                // 运算符
+                if (key === '+') {
+                    e.preventDefault();
+                    handleOperator('+');
+                    return;
+                }
+                if (key === '-') {
+                    e.preventDefault();
+                    handleOperator('−');
+                    return;
+                }
+                if (key === '*') {
+                    e.preventDefault();
+                    handleOperator('×');
+                    return;
+                }
+                if (key === '/') {
+                    e.preventDefault();
+                    handleOperator('÷');
+                    return;
+                }
+
+                // 等号 / 回车
+                if (key === '=' || key === 'Enter') {
+                    e.preventDefault();
+                    calculate();
+                    return;
+                }
+
+                // 清除
+                if (key === 'Escape' || key === 'c' || key === 'C') {
+                    e.preventDefault();
+                    clearAll();
+                    return;
+                }
+
+                // 退格 (可选)
+                if (key === 'Backspace') {
+                    e.preventDefault();
+                    if (state.currentValue.length > 1) {
+                        state.currentValue = state.currentValue.slice(0, -1);
+                    } else {
+                        state.currentValue = '0';
+                    }
+                    updateDisplay();
+                    return;
+                }
+
+                // 百分号
+                if (key === '%') {
+                    e.preventDefault();
+                    percent();
+                    return;
+                }
+            }
+
+            // ===== 绑定 DOM 事件 =====
+            function init() {
+                // 按钮点击事件 (事件委托)
+                const buttonsContainer = document.querySelector('.buttons');
+                buttonsContainer.addEventListener('click', function(e) {
+                    const btn = e.target.closest('.btn');
+                    if (!btn) return;
+
+                    const action = btn.dataset.action;
+                    const value = btn.dataset.value;
+
+                    switch (action) {
+                        case 'digit':
+                            inputDigit(value);
+                            break;
+                        case 'decimal':
+                            inputDecimal();
+                            break;
+                        case 'clear':
+                            clearAll();
+                            break;
+                        case 'negate':
+                            negate();
+                            break;
+                        case 'percent':
+                            percent();
+                            break;
+                        case 'operator':
+                            handleOperator(value);
+                            break;
+                        case 'calculate':
+                            calculate();
+                            break;
+                        default:
+                            break;
+                    }
+                });
+
+                // 键盘事件
+                document.addEventListener('keydown', handleKeyboard);
+
+                // 初始化显示
+                clearAll();
+            }
+
+            // 页面加载完成后初始化
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+        })();
+    </script>
+
+</body>
+</html>
